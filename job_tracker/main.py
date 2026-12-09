@@ -20,10 +20,19 @@ def create_application(data: ApplicationCreate, db: Session = Depends(get_db)):
     return obj
 
 
-# READ (all)
+# READ (all, with optional filters)
 @app.get("/applications", response_model=list[ApplicationOut])
-def list_applications(db: Session = Depends(get_db)):
-    return db.query(Application).order_by(Application.id).all()
+def list_applications(
+    status: str | None = None,
+    company: str | None = None,
+    db: Session = Depends(get_db),
+):
+    query = db.query(Application)
+    if status:
+        query = query.filter(Application.status == status)
+    if company:
+        query = query.filter(Application.company.ilike(f"%{company}%"))
+    return query.order_by(Application.id).all()
 
 
 # READ (one)
