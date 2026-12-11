@@ -1,5 +1,6 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 
 from database import Base, engine, get_db
 from models import Application
@@ -25,6 +26,8 @@ def create_application(data: ApplicationCreate, db: Session = Depends(get_db)):
 def list_applications(
     status: str | None = None,
     company: str | None = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     query = db.query(Application)
@@ -32,7 +35,18 @@ def list_applications(
         query = query.filter(Application.status == status)
     if company:
         query = query.filter(Application.company.ilike(f"%{company}%"))
-    return query.order_by(Application.id).all()
+    return query.order_by(Application.id).offset(skip).limit(limit).all()
+
+
+# STATS
+@app.get("/applications/stats")
+def application_stats(db: Session = Depends(get_db)):
+    rows = (
+        db.query(Application.status, func.count(Application.id))
+        .group_by(Application.status)
+        .all()
+    )
+    return {status: count for status, count in rows}
 
 
 # READ (one)

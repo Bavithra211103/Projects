@@ -1,18 +1,20 @@
 from datetime import date
 from pydantic import BaseModel, ConfigDict
+from typing import Literal
 
+Status = Literal["applied", "interview", "offer", "rejected"]
 
 class ApplicationCreate(BaseModel):
     company: str
     role: str
-    status: str = "applied"
+    status: Status = "applied"
     notes: str | None = None
 
 
 class ApplicationUpdate(BaseModel):
     company: str | None = None
     role: str | None = None
-    status: str | None = None
+    status: Status | None = None
     notes: str | None = None
 
 
